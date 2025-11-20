@@ -2,9 +2,9 @@ name: Rust
 
 on:
   push:
-    branches: [ master ]
+    branches: [master]
   pull_request:
-    branches: [ master ]
+    branches: [master]
 
 env:
   CARGO_TERM_COLOR: always
@@ -19,7 +19,7 @@ jobs:
           submodules: true
       - uses: dtolnay/rust-toolchain@nightly
         with:
-            components: rustfmt, clippy, rust-docs
+          components: rustfmt, clippy, rust-docs
 
       - name: Rustfmt lints
         run: cargo fmt --all -- --check
@@ -28,7 +28,7 @@ jobs:
         run: cargo clippy --no-deps -- -D warnings
 
       - name: Build docs
-        run: RUSTDOCFLAGS="--cfg docsrs" cargo +nightly doc --all-features --no-deps
+        run: RUSTDOCFLAGS="--cfg docsrs" cargo +nightly doc --features std,serde,async,defmt --no-deps
 
   build:
     runs-on: ubuntu-latest
@@ -38,11 +38,11 @@ jobs:
           - stable
           - beta
           - nightly
-          - "1.65" # MSRV
+          - "1.80" # MSRV
 
     steps:
       - name: Checkout Sources
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
       - name: Install Rust (thumbv7em)
         uses: dtolnay/rust-toolchain@master
         with:
@@ -54,17 +54,16 @@ jobs:
         run: cargo build --features "std"
       - name: Build - serde
         run: cargo build --features "serde"
-      - name: Build - defmt-03
-        run: cargo build --features "defmt-03"
-      - name: Build - examples
-        run: cargo build --examples
+      - name: Build - defmt
+        run: cargo build --features "defmt"
+      - name: Build - examples (blocking)
+        run: cargo build --examples --no-default-features -F blocking
       - name: Run tests
         run: cargo test
+      # Cargo binstall currently installs musl binary and requires additional setup.
       - name: Install cargo-fuzz
-        # pre-build binaries
-        uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-fuzz
+        if: ${{ matrix.rust == 'nightly' }}
+        run: cargo +nightly install cargo-fuzz
       - name: Fuzz (nightly only)
         if: ${{ matrix.rust == 'nightly' }}
         run: |
